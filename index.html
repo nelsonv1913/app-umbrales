@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1420">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>Umbrales · FC + FR</title>
+</head>
+<body>
+<header><h1>Umbrales</h1><span id="recDot" class="rec hidden">● REC</span></header>
+<main>
+<!-- ============ CONECTAR ============ -->
+<section id="tab-dev" class="tab active">
+  <div id="noBle" class="card warn hidden">Este navegador no soporta Web Bluetooth. En Android usa <b>Chrome</b>; en iPhone usa la app <b>Bluefy</b>. Mientras tanto puedes probar con el simulador.</div>
+
+  <div class="card">
+    <div class="row"><h2>❤ Coospo (FC)</h2><span id="hrState" class="state">desconectado</span></div>
+    <div class="big"><span id="hrVal">--</span><small>lpm</small></div>
+    <div class="row gap">
+      <button id="hrBtn" class="primary">Conectar</button>
+      <label class="chk"><input type="checkbox" id="hrAll"> mostrar todos los dispositivos</label>
+    </div>
+    <div class="hint">Cierra la app del Coospo y otras apps que lo usen: normalmente solo admite una conexión. Debe aparecer al ponerte la banda/pulsera.</div>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2>🫁 Chaski (FR)</h2><span id="frState" class="state">desconectado</span></div>
+    <div class="big"><span id="frVal">--</span><small>resp/min</small></div>
+    <div class="row gap"><button id="frBtn" class="primary">Conectar</button></div>
+    <details id="chaskiCfg" open>
+      <summary>Configuración del Chaski</summary>
+      <div class="hint">El protocolo del Chaski no es estándar: ingresa los UUID (los ves con la app <i>nRF Connect</i>) y cómo viene el dato.</div>
+      <div class="grid2">
+        <label>Preajuste
+          <select id="cPreset">
+            <option value="">Personalizado</option>
+            <option value="nus">Nordic UART (texto)</option>
+          </select></label>
+        <label>Prefijo de nombre (opcional)<input id="cName" placeholder="Chaski"></label>
+      </div>
+      <label>UUID del servicio<input id="cSvc" placeholder="6e400001-b5a3-f393-e0a9-e50e24dcca9e" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
+      <label>UUID de la característica<input id="cChr" placeholder="6e400003-b5a3-f393-e0a9-e50e24dcca9e" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
+      <div class="grid3">
+        <label>Formato
+          <select id="cFmt">
+            <option value="u8">uint8</option><option value="u16le">uint16 LE</option><option value="u16be">uint16 BE</option>
+            <option value="i16le">int16 LE</option><option value="f32le">float32 LE</option><option value="ascii">Texto (primer número)</option>
+          </select></label>
+        <label>Byte inicial<input id="cOff" type="number" min="0" value="0"></label>
+        <label>Factor<input id="cScale" type="number" step="any" value="1"></label>
+      </div>
+      <label>Lectura
+        <select id="cMode"><option value="notify">Notificaciones</option><option value="poll">Leer cada 1 s</option></select></label>
+      <div class="hint">Últimos paquetes recibidos (hex):</div>
+      <pre id="rawLog" class="raw">—</pre>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2>🧪 Simulador</h2><label class="switch"><input type="checkbox" id="simChk"><span></span></label></div>
+    <div class="hint">Genera FC y FR artificiales para probar la app sin sensores. Los registros quedan marcados como simulados.</div>
+  </div>
+</section>
+
+<!-- ============ PRUEBA ============ -->
+<section id="tab-test" class="tab">
+  <div id="setup">
+    <div class="card">
+      <h2>Protocolo</h2>
+      <label>Tipo
+        <select id="pType">
+          <option value="incr">Test incremental (escalonado)</option>
+          <option value="rec">Recuperación (esfuerzo libre + recuperación)</option>
+          <option value="free">Registro libre</option>
+        </select></label>
+      <div id="incrOpts">
+        <div class="chips">
+          <button class="chip" data-preset="step">Escalonado 3'</button>
+          <button class="chip" data-preset="ramp">Rampa 1'</button>
+        </div>
+        <div class="grid2">
+          <label>Reposo inicial (min)<input id="pRest" type="number" step="0.5" min="0" value="3"></label>
+          <label>Duración etapa (min)<input id="pStage" type="number" step="0.5" min="0.1" value="3"></label>
+          <label>Carga inicial<input id="pStart" type="number" step="any" value="8"></label>
+          <label>Incremento / etapa<input id="pInc" type="number" step="any" value="1"></label>
+          <label>Unidad<input id="pUnit" value="km/h"></label>
+          <label>Recuperación (min)<input id="pRec" type="number" step="0.5" min="0" value="5"></label>
+        </div>
+      </div>
+      <div id="recOpts" class="hidden">
+        <label>Recuperación (min)<input id="pRec2" type="number" step="0.5" min="1" value="5"></label>
+        <div class="hint">Haz el esfuerzo que quieras; al terminar toca «Terminar esfuerzo» y quédate quieto (sentado o de pie, siempre igual).</div>
+      </div>
+      <label>Nombre / nota<input id="pName" placeholder="p. ej. Cinta · mañana"></label>
+      <label class="chk"><input type="checkbox" id="pBeep" checked> Sonido y vibración al cambiar de fase</label>
+      <button id="startBtn" class="primary wide">Iniciar prueba</button>
+      <div id="startMsg" class="hint"></div>
+    </div>
+  </div>
+
+  <div id="live" class="hidden">
+    <div class="phase"><div><span id="phName">—</span><small id="phLoad"></small></div><div class="timer"><span id="phTime">0:00</span><small id="phTot"></small></div></div>
+    <div class="kpis">
+      <div class="kpi hr"><small>FC</small><b id="lHr">--</b><i>lpm</i></div>
+      <div class="kpi fr"><small>FR</small><b id="lFr">--</b><i>/min</i></div>
+    </div>
+    <div class="card chartcard"><canvas id="liveChart"></canvas></div>
+    <div class="row gap">
+      <button id="nextBtn" class="warnbtn">Siguiente</button>
+      <button id="stopBtn" class="danger">Detener y guardar</button>
+    </div>
+    <div class="hint">La pantalla se mantiene encendida durante la prueba.</div>
+  </div>
+</section>
+
+<!-- ============ HISTORIAL ============ -->
+<section id="tab-hist" class="tab">
+  <div id="histList"></div>
+  <div id="detail" class="hidden"></div>
+</section>
+</main>
+
+<nav>
+  <button data-tab="dev" class="active"><span>📡</span>Sensores</button>
+  <button data-tab="test"><span>🏃</span>Prueba</button>
+  <button data-tab="hist"><span>📈</span>Historial</button>
+</nav>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
