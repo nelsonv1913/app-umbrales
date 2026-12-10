@@ -1,4 +1,4 @@
-import { BleLink, bleSupported } from './ble.js';
+import { BleLink, bleSupported, explore } from './ble.js';
 import { Simulator } from './sim.js';
 import * as DB from './store.js';
 import { analyze } from './analysis.js';
@@ -35,9 +35,28 @@ const PRESETS = { nus: { service: '6e400001-b5a3-f393-e0a9-e50e24dcca9e', char: 
 const cfgEls = { namePrefix: 'cName', service: 'cSvc', char: 'cChr', format: 'cFmt', offset: 'cOff', scale: 'cScale', mode: 'cMode' };
 const getCfg = () => Object.fromEntries(Object.entries(cfgEls).map(([k, id]) => [k, $(id).value.trim()]));
 const setCfg = (c) => Object.entries(cfgEls).forEach(([k, id]) => { if (c[k] != null) $(id).value = c[k]; });
-setCfg(JSON.parse(localStorage.getItem(CK) || '{}'));
+const DEFAULT_CHASKI_SVC = '0a4077aa-7a47-ed82-1806-137b8e67d94e';
+setCfg({ service: DEFAULT_CHASKI_SVC, ...JSON.parse(localStorage.getItem(CK) || '{}') });
 Object.values(cfgEls).forEach((id) => $(id).addEventListener('change', () => localStorage.setItem(CK, JSON.stringify(getCfg()))));
 $('cPreset').onchange = (e) => { const p = PRESETS[e.target.value]; if (p) { setCfg(p); localStorage.setItem(CK, JSON.stringify(getCfg())); } };
+
+// ---------- explorar servicio del Chaski ----------
+let stopExp = null; const expRows = {};
+function renderExp() {
+  $('expOut').innerHTML = Object.entries(expRows).map(([u, r]) => `<div class="item" style="display:block"><b style="font-size:11px;word-break:break-all">${u}</b><small>${r.props.join(', ')}</small><small>${r.hex || '—'}</small><button data-u="${u}" style="margin-top:6px;padding:6px 12px">Usar esta</button></div>`).join('')
+    + (stopExp ? '<div class="hint">Mueve/respira con el Chaski: la característica cuyos bytes cambian con tu respiración es la buena. Se desconecta solo a los 90 s.</div>' : '');
+  $('expOut').querySelectorAll('button[data-u]').forEach((b) => b.onclick = () => { $('cChr').value = b.dataset.u; localStorage.setItem(CK, JSON.stringify(getCfg())); if (stopExp) stopExp(); stopExp = null; $('expBtn').textContent = '🔍 Explorar servicio (descubrir característica)'; alert('Característica guardada. Ajusta formato/byte según los bytes vistos y conecta.'); });
+}
+$('expBtn').onclick = async () => {
+  if (stopExp) { stopExp(); stopExp = null; $('expBtn').textContent = '🔍 Explorar servicio (descubrir característica)'; return; }
+  const svc = $('cSvc').value.trim(); if (!svc) return alert('Falta el UUID del servicio');
+  for (const k in expRows) delete expRows[k];
+  try {
+    stopExp = await explore(svc, $('cName').value.trim(), (u, props, hex) => { expRows[u] = { props, hex: hex || (expRows[u] && expRows[u].hex) }; renderExp(); });
+    $('expBtn').textContent = '⏹ Detener exploración'; renderExp();
+    setTimeout(() => { if (stopExp) { stopExp(); stopExp = null; $('expBtn').textContent = '🔍 Explorar servicio (descubrir característica)'; } }, 90000);
+  } catch (e) { stopExp = null; if (e.name !== 'NotFoundError') alert('No se pudo explorar: ' + e.message); }
+};
 
 // ---------- enlaces BLE ----------
 const rawBuf = [];

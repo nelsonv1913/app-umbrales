@@ -108,3 +108,21 @@ export class BleLink {
     this.h.onState('desconectado', false);
   }
 }
+
+/** Explora un servicio: lista características y muestra en vivo las que notifican. */
+export async function explore(svcUuid, namePrefix, onLine) {
+  const opt = { optionalServices: [norm(svcUuid)] };
+  const dev = await navigator.bluetooth.requestDevice(namePrefix ? { filters: [{ namePrefix }], ...opt } : { acceptAllDevices: true, ...opt });
+  const srv = await dev.gatt.connect();
+  const svc = await srv.getPrimaryService(norm(svcUuid));
+  const chars = await svc.getCharacteristics();
+  for (const c of chars) {
+    const pr = ['read', 'notify', 'indicate', 'write', 'writeWithoutResponse'].filter((k) => c.properties[k]);
+    onLine(c.uuid, pr, null);
+    try {
+      if (c.properties.notify || c.properties.indicate) { c.addEventListener('characteristicvaluechanged', (e) => onLine(c.uuid, pr, hex(e.target.value))); await c.startNotifications(); }
+      else if (c.properties.read) onLine(c.uuid, pr, hex(await c.readValue()));
+    } catch (e) {}
+  }
+  return () => { try { dev.gatt.disconnect(); } catch (e) {} };
+}
