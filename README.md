@@ -28,3 +28,6 @@ Su protocolo no es estándar: en *Sensores → Configuración del Chaski* pon UU
 
 ## Pruebas
 `node test/analysis.test.mjs` valida la detección de umbrales con datos sintéticos de umbral conocido.
+
+## Chaski: datos conocidos
+Por un script Python (bleak) se sabe que `0a4077aa-7a47-ed82-1806-137b8e67d94e` es la **característica** (no el servicio) y que el valor es un entero little-endian de ~2,8·10⁹, probablemente una señal respiratoria cruda. Por eso la app usa por defecto «Entero LE» + «Señal cruda → calcular FR» (detección de ciclos en ventana de 60 s, `js/resp.js`). Falta el UUID del **servicio** padre (obtenlo con nRF Connect o `client.services` en bleak) para poder conectar desde el navegador.

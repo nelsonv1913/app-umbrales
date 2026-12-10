@@ -42,17 +42,19 @@
           </select></label>
         <label>Prefijo de nombre (opcional)<input id="cName" placeholder="Chaski"></label>
       </div>
-      <label>UUID del servicio<input id="cSvc" placeholder="6e400001-b5a3-f393-e0a9-e50e24dcca9e" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
+      <label>UUID del servicio<input id="cSvc" placeholder="UUID del servicio (padre de la característica)" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
       <label>UUID de la característica<input id="cChr" placeholder="6e400003-b5a3-f393-e0a9-e50e24dcca9e" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
       <div class="grid3">
         <label>Formato
           <select id="cFmt">
             <option value="u8">uint8</option><option value="u16le">uint16 LE</option><option value="u16be">uint16 BE</option>
-            <option value="i16le">int16 LE</option><option value="f32le">float32 LE</option><option value="ascii">Texto (primer número)</option>
+            <option value="uintle">Entero LE (todo el paquete)</option><option value="u32le">uint32 LE</option><option value="u32be">uint32 BE</option><option value="i16le">int16 LE</option><option value="f32le">float32 LE</option><option value="ascii">Texto (primer número)</option>
           </select></label>
         <label>Byte inicial<input id="cOff" type="number" min="0" value="0"></label>
         <label>Factor<input id="cScale" type="number" step="any" value="1"></label>
       </div>
+      <label>El valor recibido es…
+        <select id="cInterp"><option value="direct">FR directa (resp/min)</option><option value="raw">Señal cruda → calcular FR</option></select></label>
       <label>Lectura
         <select id="cMode"><option value="notify">Notificaciones</option><option value="poll">Leer cada 1 s</option></select></label>
       <button id="expBtn" class="wide">🔍 Explorar servicio (descubrir característica)</button>

@@ -3,6 +3,7 @@ import { Simulator } from './sim.js';
 import * as DB from './store.js';
 import { analyze } from './analysis.js';
 import { drawChart } from './chart.js';
+import { RespRate } from './resp.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -27,16 +28,24 @@ function onHR(d) {
   live.hr = d.hr; live.hrT = Date.now();
   if (run && d.rr && d.rr.length) { const t = (Date.now() - run.t0) / 1000; d.rr.forEach((ms, i) => run.rr.push([+(t - (d.rr.length - 1 - i) * ms / 1000).toFixed(2), Math.round(ms)])); }
 }
-function onFR(v) { live.fr = v; live.frT = Date.now(); }
+const resp = new RespRate(); let lastRaw = null;
+function onFR(v) {
+  if (!sim.timer && $('cInterp').value === 'raw') {
+    lastRaw = v; resp.push(v, performance.now() / 1000);
+    const r = resp.rate(); if (r != null) { live.fr = r; live.frT = Date.now(); }
+    return;
+  }
+  live.fr = v; live.frT = Date.now();
+}
 
 // ---------- Cfg Chaski ----------
 const CK = 'chaskiCfg';
 const PRESETS = { nus: { service: '6e400001-b5a3-f393-e0a9-e50e24dcca9e', char: '6e400003-b5a3-f393-e0a9-e50e24dcca9e', format: 'ascii', offset: 0, scale: 1, mode: 'notify' } };
-const cfgEls = { namePrefix: 'cName', service: 'cSvc', char: 'cChr', format: 'cFmt', offset: 'cOff', scale: 'cScale', mode: 'cMode' };
+const cfgEls = { namePrefix: 'cName', service: 'cSvc', char: 'cChr', format: 'cFmt', offset: 'cOff', scale: 'cScale', mode: 'cMode', interp: 'cInterp' };
 const getCfg = () => Object.fromEntries(Object.entries(cfgEls).map(([k, id]) => [k, $(id).value.trim()]));
 const setCfg = (c) => Object.entries(cfgEls).forEach(([k, id]) => { if (c[k] != null) $(id).value = c[k]; });
-const DEFAULT_CHASKI_SVC = '0a4077aa-7a47-ed82-1806-137b8e67d94e';
-setCfg({ service: DEFAULT_CHASKI_SVC, ...JSON.parse(localStorage.getItem(CK) || '{}') });
+// Valores del Chaski conocidos por script Python (bleak): característica y lectura como entero little-endian
+setCfg({ char: '0a4077aa-7a47-ed82-1806-137b8e67d94e', format: 'uintle', interp: 'raw', ...JSON.parse(localStorage.getItem(CK) || '{}') });
 Object.values(cfgEls).forEach((id) => $(id).addEventListener('change', () => localStorage.setItem(CK, JSON.stringify(getCfg()))));
 $('cPreset').onchange = (e) => { const p = PRESETS[e.target.value]; if (p) { setCfg(p); localStorage.setItem(CK, JSON.stringify(getCfg())); } };
 
@@ -63,7 +72,7 @@ const rawBuf = [];
 const state = (id, valId) => (txt, ok) => { const el = $(id); el.textContent = txt; el.classList.toggle('ok', ok); };
 const hrLink = new BleLink('hr', { onData: onHR, onState: state('hrState'), onRaw: () => {} }, getCfg);
 const frLink = new BleLink('fr', { onData: onFR, onState: state('frState'),
-  onRaw: (h) => { rawBuf.unshift(h); rawBuf.length = Math.min(rawBuf.length, 8); $('rawLog').textContent = rawBuf.join('\n'); } }, getCfg);
+  onRaw: (h) => { rawBuf.unshift(h); rawBuf.length = Math.min(rawBuf.length, 8); $('rawLog').textContent = rawBuf.join('\n') + (lastRaw != null ? '\nvalor decodificado: ' + lastRaw : ''); } }, getCfg);
 
 async function toggle(link, btn, showAll) {
   if (sim && sim.timer) return alert('Desactiva el simulador para conectar sensores reales.');

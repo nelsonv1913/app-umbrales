@@ -20,6 +20,9 @@ export function parseChaski(dv, cfg) {
       case 'u16le': return dv.getUint16(off, true) * scale;
       case 'u16be': return dv.getUint16(off, false) * scale;
       case 'i16le': return dv.getInt16(off, true) * scale;
+      case 'u32le': return dv.getUint32(off, true) * scale;
+      case 'u32be': return dv.getUint32(off, false) * scale;
+      case 'uintle': { let v = 0; for (let i = dv.byteLength - 1; i >= off; i--) v = v * 256 + dv.getUint8(i); return v * scale; } // todo el paquete, como int.from_bytes(little)
       case 'f32le': return dv.getFloat32(off, true) * scale;
       case 'ascii': {
         const txt = new TextDecoder().decode(dv);
