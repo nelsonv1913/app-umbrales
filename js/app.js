@@ -6,6 +6,17 @@ import { drawChart } from './chart.js';
 import { RespRate } from './resp.js';
 
 const $ = (id) => document.getElementById(id);
+function dlg(msg, ask) {
+  return new Promise((res) => {
+    const o = document.createElement('div'); o.className = 'modal';
+    o.innerHTML = '<div class="box"><p></p><div class="actions"></div></div>'; o.querySelector('p').textContent = msg;
+    const a = o.querySelector('.actions'); const done = (v) => { o.remove(); res(v); };
+    const mk = (t, v, cls) => { const b = document.createElement('button'); b.textContent = t; if (cls) b.className = cls; b.onclick = () => done(v); a.appendChild(b); };
+    if (ask) { mk('Cancelar', false); mk('Aceptar', true, 'primary'); } else mk('OK', true, 'primary');
+    document.body.appendChild(o);
+  });
+}
+const alertDlg = (m) => dlg(m, false), confirmDlg = (m) => dlg(m, true);
 const fmt = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const r1 = (v) => v == null || !isFinite(v) ? '—' : (Math.round(v * 10) / 10).toString();
 const r0 = (v) => v == null || !isFinite(v) ? '—' : Math.round(v).toString();
@@ -54,17 +65,17 @@ let stopExp = null; const expRows = {};
 function renderExp() {
   $('expOut').innerHTML = Object.entries(expRows).map(([u, r]) => `<div class="item" style="display:block"><b style="font-size:11px;word-break:break-all">${u}</b><small>${r.props.join(', ')}</small><small>${r.hex || '—'}</small><button data-u="${u}" style="margin-top:6px;padding:6px 12px">Usar esta</button></div>`).join('')
     + (stopExp ? '<div class="hint">Mueve/respira con el Chaski: la característica cuyos bytes cambian con tu respiración es la buena. Se desconecta solo a los 90 s.</div>' : '');
-  $('expOut').querySelectorAll('button[data-u]').forEach((b) => b.onclick = () => { $('cChr').value = b.dataset.u; localStorage.setItem(CK, JSON.stringify(getCfg())); if (stopExp) stopExp(); stopExp = null; $('expBtn').textContent = '🔍 Explorar servicio (descubrir característica)'; alert('Característica guardada. Ajusta formato/byte según los bytes vistos y conecta.'); });
+  $('expOut').querySelectorAll('button[data-u]').forEach((b) => b.onclick = () => { $('cChr').value = b.dataset.u; localStorage.setItem(CK, JSON.stringify(getCfg())); if (stopExp) stopExp(); stopExp = null; $('expBtn').textContent = '🔍 Explorar servicio (descubrir característica)'; alertDlg('Característica guardada. Ajusta formato/byte según los bytes vistos y conecta.'); });
 }
 $('expBtn').onclick = async () => {
   if (stopExp) { stopExp(); stopExp = null; $('expBtn').textContent = '🔍 Explorar servicio (descubrir característica)'; return; }
-  const svc = $('cSvc').value.trim(); if (!svc) return alert('Falta el UUID del servicio');
+  const svc = $('cSvc').value.trim(); if (!svc) return alertDlg('Falta el UUID del servicio');
   for (const k in expRows) delete expRows[k];
   try {
     stopExp = await explore(svc, $('cName').value.trim(), (u, props, hex) => { expRows[u] = { props, hex: hex || (expRows[u] && expRows[u].hex) }; renderExp(); });
     $('expBtn').textContent = '⏹ Detener exploración'; renderExp();
     setTimeout(() => { if (stopExp) { stopExp(); stopExp = null; $('expBtn').textContent = '🔍 Explorar servicio (descubrir característica)'; } }, 90000);
-  } catch (e) { stopExp = null; if (e.name !== 'NotFoundError') alert('No se pudo explorar: ' + e.message); }
+  } catch (e) { stopExp = null; if (e.name !== 'NotFoundError') alertDlg('No se pudo explorar: ' + e.message); }
 };
 
 // ---------- enlaces BLE ----------
@@ -75,11 +86,11 @@ const frLink = new BleLink('fr', { onData: onFR, onState: state('frState'),
   onRaw: (h) => { rawBuf.unshift(h); rawBuf.length = Math.min(rawBuf.length, 8); $('rawLog').textContent = rawBuf.join('\n') + (lastRaw != null ? '\nvalor decodificado: ' + lastRaw : ''); } }, getCfg);
 
 async function toggle(link, btn, showAll) {
-  if (sim && sim.timer) return alert('Desactiva el simulador para conectar sensores reales.');
+  if (sim && sim.timer) return alertDlg('Desactiva el simulador para conectar sensores reales.');
   if (link.connected || link.wantConnected) { link.disconnect(); btn.textContent = 'Conectar'; return; }
   btn.disabled = true;
   try { await link.connect(showAll); btn.textContent = 'Desconectar'; }
-  catch (e) { if (e.name !== 'NotFoundError') alert('No se pudo conectar: ' + e.message); link.wantConnected = false; link.h.onState('desconectado', false); }
+  catch (e) { if (e.name !== 'NotFoundError') alertDlg('No se pudo conectar: ' + e.message); link.wantConnected = false; link.h.onState('desconectado', false); }
   btn.disabled = false;
 }
 $('hrBtn').onclick = () => toggle(hrLink, $('hrBtn'), $('hrAll').checked);
@@ -188,7 +199,7 @@ function drawLive() { if (!run) return; drawChart($('liveChart'), { tmax: Math.c
 
 $('startBtn').onclick = startRun;
 $('nextBtn').onclick = () => { const c = cur(); if (c.kind === 'rest') nextPhase(); else if (c.kind === 'recovery') stopRun(); else endEffort(); };
-$('stopBtn').onclick = () => { if (confirm('¿Detener y guardar la prueba?')) stopRun(); };
+$('stopBtn').onclick = async () => { if (await confirmDlg('¿Detener y guardar la prueba?')) stopRun(); };
 
 async function stopRun() {
   if (!run) return;
@@ -196,7 +207,7 @@ async function stopRun() {
   const S = { id: run.id, created: run.created, name: run.name, type: run.type, params: run.params, phases: run.phases, samples: run.samples, rr: run.rr, sim: run.sim, devices: run.devices };
   run = null; wake && wake.release && wake.release(); wake = null;
   $('live').classList.add('hidden'); $('setup').classList.remove('hidden'); $('recDot').classList.add('hidden');
-  if (S.samples.length < 10) { alert('Registro demasiado corto, no se guardó.'); return; }
+  if (S.samples.length < 10) { alertDlg('Registro demasiado corto, no se guardó.'); return; }
   S.result = analyze(S);
   await DB.saveSession(S); showTab('hist'); openDetail(S.id);
 }
@@ -251,7 +262,7 @@ async function openDetail(id) {
   requestAnimationFrame(() => drawChart($('dChart'), { tmax: tEnd, series, bands: bandsOf(S.phases, tEnd), marks }));
   $('xCsv').onclick = () => download(`prueba-${S.id}.csv`, toCsv(S), 'text/csv');
   $('xJson').onclick = () => download(`prueba-${S.id}.json`, JSON.stringify(S), 'application/json');
-  $('xDel').onclick = async () => { if (confirm('¿Borrar esta prueba?')) { await DB.deleteSession(S.id); renderHist(); } };
+  $('xDel').onclick = async () => { if (await confirmDlg('¿Borrar esta prueba?')) { await DB.deleteSession(S.id); renderHist(); } };
 }
 function toCsv(S) {
   const ph = (t) => S.phases.find((p) => t >= p.t0 && t < (p.t1 ?? 1e9));

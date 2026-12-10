@@ -48,3 +48,4 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .badge{font-size:11px;padding:1px 6px;border-radius:99px;background:var(--bd)}.badge.alta{background:#1d4d3a}.badge.baja{background:#5c4a12}
 .warnl{color:var(--warn);font-size:13px;margin:6px 0}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;max-width:340px;width:100%}.box .actions{justify-content:flex-end}
