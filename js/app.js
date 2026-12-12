@@ -4,9 +4,9 @@ import * as DB from './store.js';
 import { analyze } from './analysis.js';
 import { drawChart, drawTrend } from './chart.js';
 import { RespRate } from './resp.js';
-import { $, fmt, r0, r1, esc, icon, alertDlg, confirmDlg, promptDlg } from './ui.js';
+import { $, fmt, r0, r1, esc, icon, cssv, alertDlg, confirmDlg } from './ui.js';
 import { MODES, FIELDS, protocolsFor, protoById, loadLabel, loadSub } from './protocols.js';
-import { age, tanaka, hrmaxOf, ZONES, zoneIdx, zonesTable, pace, lapTime, vo2est, cooperVO2, bmi } from './physio.js';
+import { age, tanaka, hrmaxOf, ZONES, zoneText, zoneIdx, zonesTable, pace, lapTime, vo2est, cooperVO2, bmi } from './physio.js';
 
 const jget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
 const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
@@ -17,7 +17,17 @@ const dtstr = (ms) => new Date(ms).toLocaleString('es', { day: '2-digit', month:
 const NAV = { ath: ['users', 'Atletas'], dev: ['bluetooth', 'Sensores'], test: ['activity', 'Prueba'], hist: ['chart', 'Historial'] };
 document.querySelectorAll('#nav button').forEach((b) => { const [i, t] = NAV[b.dataset.tab]; b.innerHTML = icon(i, 22) + '<span>' + t + '</span>'; b.onclick = () => showTab(b.dataset.tab); });
 $('logo').innerHTML = icon('activity', 18); $('icHr').innerHTML = icon('heart', 22); $('icFr').innerHTML = icon('wind', 22);
+// ---- tema claro (A «Clínico claro») / oscuro ----
+let redrawFn = null;
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t; jset('theme', t);
+  $('themeBtn').innerHTML = icon(t === 'dark' ? 'sun' : 'moon', 18);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0a0e17' : '#f3f5f8';
+}
+applyTheme(jget('theme', 'light'));
+$('themeBtn').onclick = () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); if (run) drawLive(); if (redrawFn) redrawFn(); };
 function showTab(t) {
+  redrawFn = null;
   document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('active', x.dataset.tab === t));
   document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x.id === 'tab-' + t));
   window.scrollTo(0, 0);
@@ -185,10 +195,11 @@ async function showAthlete(id) {
   $('goTest').onclick = () => { setActive(a.id); showTab('test'); };
   $('delAth').onclick = async () => { if (await confirmDlg(`¿Eliminar a ${a.name}? Sus pruebas se conservan en el historial.`)) { await DB.athletes.del(a.id); await loadAth(); renderAthList(); } };
   V.querySelectorAll('.item').forEach((e) => e.onclick = () => { showTab('hist'); openDetail(e.dataset.id); });
-  requestAnimationFrame(() => {
-    if ($('tr1')) drawTrend($('tr1'), { series: [{ label: 'VT1', color: '#fbbf24', pts: ptsOf((r) => r.vt1?.hr) }, { label: 'VT2', color: '#fb923c', pts: ptsOf((r) => r.vt2?.hr) }].filter((s) => s.pts.length) });
-    if ($('tr2')) drawTrend($('tr2'), { series: [{ label: 'RMSSD', color: '#19d3a2', pts: hrv }] });
-  });
+  const drawTr = () => {
+    if ($('tr1')) drawTrend($('tr1'), { series: [{ label: 'VT1', color: '#d97706', pts: ptsOf((r) => r.vt1?.hr) }, { label: 'VT2', color: '#c2410c', pts: ptsOf((r) => r.vt2?.hr) }].filter((s) => s.pts.length) });
+    if ($('tr2')) drawTrend($('tr2'), { series: [{ label: 'RMSSD', color: '#0f9d8f', pts: hrv }] });
+  };
+  redrawFn = drawTr; requestAnimationFrame(drawTr);
 }
 
 // ================= configuración de la prueba =================
@@ -314,12 +325,12 @@ function updateLive() {
   nb.textContent = c.kind === 'rest' ? (P.type === 'hrv' ? 'Terminar registro' : 'Saltar reposo') : c.kind === 'recovery' ? 'Terminar recuperación' : c.kind === 'free' ? '—' : (P.rec > 0 ? 'Terminar esfuerzo → recuperar' : 'Terminar esfuerzo');
   nb.disabled = c.kind === 'free';
 }
-const phaseColors = { rest: 'rgba(255,255,255,.05)', stage: 'rgba(251,191,36,.08)', effort: 'rgba(251,191,36,.1)', recovery: 'rgba(25,211,162,.1)', free: 'rgba(0,0,0,0)' };
+const phaseColor = (k) => ({ rest: cssv('--bandRest'), stage: cssv('--bandStage'), effort: cssv('--bandStage'), recovery: cssv('--bandRec'), free: 'rgba(0,0,0,0)' }[k]);
 function seriesOf(samples) {
   const sm = (k) => samples.map((s, i) => { const v = samples.slice(Math.max(0, i - 2), i + 3).map((q) => q[k]).filter((x) => x != null); return [s.t, s[k] == null || !v.length ? null : v.reduce((a, b) => a + b, 0) / v.length]; });
-  return [{ pts: sm('hr'), color: '#ff5d6c', side: 'l' }, { pts: sm('fr'), color: '#38bdf8', side: 'r' }];
+  return [{ pts: sm('hr'), color: cssv('--hr'), side: 'l' }, { pts: sm('fr'), color: cssv('--fr'), side: 'r' }];
 }
-const bandsOf = (phases, tEnd) => phases.map((p) => ({ t0: p.t0, t1: p.t1 ?? tEnd, color: phaseColors[p.kind] }));
+const bandsOf = (phases, tEnd) => phases.map((p) => ({ t0: p.t0, t1: p.t1 ?? tEnd, color: phaseColor(p.kind) }));
 function drawLive() { if (!run) return; drawChart($('liveChart'), { tmax: Math.ceil((now() + 10) / 30) * 30, series: seriesOf(run.samples), bands: bandsOf(run.phases, now()) }); }
 
 $('nextBtn').onclick = () => { const c = cur(); if (c.kind === 'rest') { run.params.type === 'hrv' ? stopRun() : nextPhase(); } else if (c.kind === 'recovery') stopRun(); else endEffort(); };
@@ -343,7 +354,7 @@ setInterval(() => {
   $('lHr').textContent = $('hrVal').textContent; $('lFr').textContent = $('frVal').textContent;
   if (run && h != null) {
     const zi = zoneIdx(h, run.hmax), z = ZONES[zi];
-    $('zChip').textContent = z ? `${z.n} · ${z.name}` : 'Reposo'; $('zChip').style.color = z ? z.c : 'var(--mut)'; $('zChip').style.background = z ? z.c + '22' : 'var(--s3)';
+    $('zChip').textContent = z ? `${z.n} · ${z.name}` : 'Reposo'; $('zChip').style.color = z ? zoneText(z) : 'var(--mut)'; $('zChip').style.background = z ? z.c + '22' : 'var(--s3)';
     $('zBar').querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', i === zi));
     $('pctChip').textContent = Math.round(100 * h / run.hmax) + ' % FCmáx';
   } else if (run) { $('zChip').textContent = '—'; $('pctChip').textContent = ''; }
@@ -426,7 +437,7 @@ async function openDetail(id) {
         <div class="hint">${pk === 'VIFT' ? 'Velocidad de la última etapa completada (30-15 IFT).' : 'Última etapa completada más la fracción de la etapa en curso.'} Última etapa: ${esc(R.peak.lastLabel)}${R.peak.partial ? ' (incompleta)' : ''}. VO₂ estimado con ecuaciones ${proto.vo2 === 'leger' ? 'de Léger' : 'ACSM'}; es orientativo.</div></div>`;
     }
     if (R.vt1 || R.hrdp || R.hrvt1) {
-      h += `<div class="card"><h2>Umbrales</h2>${thrBlock('VT1', R.vt1, S, hm, '#fbbf24')}${thrBlock('VT2 / RCP', R.vt2, S, hm, '#fb923c')}${thrBlock('Deflexión de FC', R.hrdp, S, hm, '#f43f5e')}${thrBlock('HRVT1 (DFA-α1 = 0,75)', R.hrvt1, S, hm, '#b794f6')}${thrBlock('HRVT2 (DFA-α1 = 0,50)', R.hrvt2, S, hm, '#b794f6')}
+      h += `<div class="card"><h2>Umbrales</h2>${thrBlock('VT1', R.vt1, S, hm, '#d97706')}${thrBlock('VT2 / RCP', R.vt2, S, hm, '#c2410c')}${thrBlock('Deflexión de FC', R.hrdp, S, hm, '#d6334a')}${thrBlock('HRVT1 (DFA-α1 = 0,75)', R.hrvt1, S, hm, '#7c4dcc')}${thrBlock('HRVT2 (DFA-α1 = 0,50)', R.hrvt2, S, hm, '#7c4dcc')}
         <div class="hint">VT1/VT2 son los quiebres de la FR; sin gases (VO₂/VCO₂) son estimaciones útiles para entrenar, no sustituyen un test de laboratorio.</div></div>`;
       // comparación con el test anterior
       const prevS = (await DB.sessions.all()).filter((x) => x.type === 'incr' && x.athleteId === S.athleteId && x.mode === S.mode && x.created < S.created && x.params && x.params.thr !== false).sort((a, b) => b.created - a.created)[0];
@@ -469,8 +480,9 @@ async function openDetail(id) {
   $('saveNotes').onclick = async () => { S.notes = $('nNotes').value; await DB.sessions.save(S); alertDlg('Nota guardada.'); };
   if ($('dChart')) {
     const tEnd = S.samples.length ? S.samples[S.samples.length - 1].t : 60;
-    const marks = [['vt1', 'VT1', '#fbbf24', 0], ['vt2', 'VT2', '#fb923c', 0], ['hrvt1', 'DFA.75', '#b794f6', 1], ['hrvt2', 'DFA.5', '#b794f6', 1]].filter((m) => R[m[0]]).map((m) => ({ t: R[m[0]].t, label: m[1], color: m[2], row: m[3] }));
-    requestAnimationFrame(() => drawChart($('dChart'), { tmax: tEnd, series: seriesOf(S.samples), bands: bandsOf(S.phases, tEnd), marks }));
+    const marks = [['vt1', 'VT1', '#d97706', 0], ['vt2', 'VT2', '#c2410c', 0], ['hrvt1', 'DFA.75', '#7c4dcc', 1], ['hrvt2', 'DFA.5', '#7c4dcc', 1]].filter((m) => R[m[0]]).map((m) => ({ t: R[m[0]].t, label: m[1], color: m[2], row: m[3] }));
+    const drawD = () => drawChart($('dChart'), { tmax: tEnd, series: seriesOf(S.samples), bands: bandsOf(S.phases, tEnd), marks });
+    redrawFn = drawD; requestAnimationFrame(drawD);
   }
   const ttb = $('ttSave'); if (ttb) ttb.onclick = async () => { const v = parseFloat($('ttVal').value); if (!(v > 0)) return alertDlg('Escribe un valor válido.'); S.meta = { ...(S.meta || {}), [S.mode === 'bike' ? 'power' : 'dist']: v }; await DB.sessions.save(S); openDetail(S.id); };
 }

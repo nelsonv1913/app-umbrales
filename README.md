@@ -2,6 +2,9 @@
 
 App para registrar **frecuencia cardíaca** (Coospo, BLE estándar con intervalos RR) y **frecuencia respiratoria** (Chaski) durante pruebas, y estimar umbrales y recuperación.
 
+## Diseño
+Tema **claro «Clínico claro»** por defecto (legible con sol directo, cifras condensadas, acento verde azulado) y **modo oscuro** con el botón de luna/sol de la cabecera. Se recuerda la elección.
+
 ## Atletas
 Perfiles con nombre, fecha de nacimiento, sexo, peso, talla, FCmáx y FC de reposo, y notas. Cada atleta tiene su historial, zonas de FC (% FCmáx o Karvonen) y gráficos de progreso (FC en VT1/VT2 y RMSSD).
 

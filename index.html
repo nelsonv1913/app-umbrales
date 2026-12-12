@@ -3,19 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0e17">
+<meta name="theme-color" content="#f3f5f8">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <title>Umbrales · FC + FR</title>
-<meta name="claude:search" content="Aplicación de entrenamiento para celular pensada para entrenadores: perfiles de atletas, tests incrementales en trotadora, bicicleta y campo (VAM, 30-15, Léger, Cooper, FTP), registro de frecuencia cardíaca y respiratoria en vivo, umbrales, zonas, recuperación, HRV e historial con progreso. Tema oscuro con acentos verde lima; incluye simulador.">
+<meta name="claude:search" content="Aplicación de entrenamiento para celular pensada para entrenadores: perfiles de atletas, tests incrementales en trotadora, bicicleta y campo (VAM, 30-15, Léger, Cooper, FTP), registro de frecuencia cardíaca y respiratoria en vivo, umbrales, zonas, recuperación, HRV e historial con progreso. Tema claro clínico con acento verde azulado y modo oscuro opcional; incluye simulador.">
 </head>
 <body>
 <header class="top">
   <div class="brand"><span class="logo" id="logo"></span><b>Umbrales</b></div>
   <div class="top-r">
     <span id="recDot" class="rec hidden">● REC</span>
+    <button id="themeBtn" class="icbtn" aria-label="Cambiar tema claro u oscuro"></button>
     <button id="whoBtn" class="who"><span id="whoAv" class="av sm">?</span><span id="whoName">Sin atleta</span></button>
   </div>
 </header>
