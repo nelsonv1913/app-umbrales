@@ -17,6 +17,14 @@ App para registrar **frecuencia cardíaca** (Coospo, BLE estándar con intervalo
 
 Sin gases (VO₂/VCO₂) los umbrales son *estimaciones*; no sustituyen un test de laboratorio.
 
+## Publicar en GitHub Pages (sin build)
+1. En GitHub: repositorio → **Settings → Pages**.
+2. *Source*: **Deploy from a branch** · Branch: `main` (o `claude/practical-darwin-1yd3pk`) · carpeta `/ (root)` → Save.
+3. Espera ~1 min. URL: `https://nelsonv1913.github.io/app-umbrales/`
+4. Ábrela en Chrome del celular → menú ⋮ → **Instalar app** / *Agregar a pantalla de inicio*.
+
+Nota: en cuentas gratuitas Pages exige repositorio público (la app no contiene datos personales; las pruebas quedan solo en tu celular).
+
 ## Usar en el celular
 Web Bluetooth exige **HTTPS** (o localhost). Publica la carpeta (p. ej. GitHub Pages) y ábrela en **Chrome para Android** → menú → «Instalar app».
 iPhone: Safari no soporta Web Bluetooth; usa el navegador **Bluefy**.
