@@ -56,7 +56,7 @@ const cfgEls = { namePrefix: 'cName', service: 'cSvc', char: 'cChr', format: 'cF
 const getCfg = () => Object.fromEntries(Object.entries(cfgEls).map(([k, id]) => [k, $(id).value.trim()]));
 const setCfg = (c) => Object.entries(cfgEls).forEach(([k, id]) => { if (c[k] != null) $(id).value = c[k]; });
 // Valores del Chaski conocidos por script Python (bleak): característica y lectura como entero little-endian
-setCfg({ char: '0a4077aa-7a47-ed82-1806-137b8e67d94e', format: 'uintle', interp: 'raw', ...JSON.parse(localStorage.getItem(CK) || '{}') });
+setCfg({ service: '0a407777-7a47-ed82-1806-137b8e67d94e', char: '0a4077aa-7a47-ed82-1806-137b8e67d94e', format: 'uintle', interp: 'raw', ...JSON.parse(localStorage.getItem(CK) || '{}') });
 Object.values(cfgEls).forEach((id) => $(id).addEventListener('change', () => localStorage.setItem(CK, JSON.stringify(getCfg()))));
 $('cPreset').onchange = (e) => { const p = PRESETS[e.target.value]; if (p) { setCfg(p); localStorage.setItem(CK, JSON.stringify(getCfg())); } };
 

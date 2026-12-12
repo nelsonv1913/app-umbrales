@@ -31,3 +31,5 @@ Su protocolo no es estándar: en *Sensores → Configuración del Chaski* pon UU
 
 ## Chaski: datos conocidos
 Por un script Python (bleak) se sabe que `0a4077aa-7a47-ed82-1806-137b8e67d94e` es la **característica** (no el servicio) y que el valor es un entero little-endian de ~2,8·10⁹, probablemente una señal respiratoria cruda. Por eso la app usa por defecto «Entero LE» + «Señal cruda → calcular FR» (detección de ciclos en ventana de 60 s, `js/resp.js`). Falta el UUID del **servicio** padre (obtenlo con nRF Connect o `client.services` en bleak) para poder conectar desde el navegador.
+
+**Confirmado con nRF Connect:** dispositivo `CHASKi ONE`; servicios `0a407777-…` (anunciado), `0a405555-…`, `0a40bbbb-…` (todos con sufijo `-7a47-ed82-1806-137b8e67d94e`) y DFU `0xFE59`. La app usa por defecto servicio `0a407777-…` + característica `0a4077aa-…`.
