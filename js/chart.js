@@ -28,3 +28,25 @@ export function drawChart(cv, o) {
   (o.marks || []).forEach((m) => { g.strokeStyle = m.color; g.lineWidth = 1.5; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(X(m.t), T); g.lineTo(X(m.t), T + H); g.stroke(); g.setLineDash([]);
     g.fillStyle = m.color; g.textAlign = 'center'; g.textBaseline = 'top'; g.font = 'bold 10px system-ui'; g.fillText(m.label, X(m.t), T + 2 + (m.row || 0) * 11); });
 }
+
+/** Tendencia en el tiempo: series [{label,color,pts:[[msFecha,valor]]}]. */
+export function drawTrend(cv, o) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  const all = o.series.flatMap((s) => s.pts); if (!all.length) return;
+  const L = 34, R = 12, T = 22, B = 22, W = w - L - R, H = h - T - B;
+  let x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0])); if (x1 === x0) { x0 -= 864e5 * 7; x1 += 864e5 * 7; }
+  const [y0, y1] = nice(Math.min(...all.map((p) => p[1])), Math.max(...all.map((p) => p[1])));
+  const X = (t) => L + (t - x0) / (x1 - x0) * W, Y = (v) => T + H - (v - y0) / (y1 - y0) * H;
+  g.font = '10px system-ui'; g.textBaseline = 'middle'; g.strokeStyle = 'rgba(255,255,255,.08)';
+  for (let i = 0; i <= 3; i++) { const y = T + H * i / 3; g.beginPath(); g.moveTo(L, y); g.lineTo(L + W, y); g.stroke(); g.fillStyle = '#8b93a7'; g.textAlign = 'right'; g.fillText(Math.round(y1 - (y1 - y0) * i / 3), L - 4, y); }
+  const dt = (t) => { const d = new Date(t); return d.getDate() + '/' + (d.getMonth() + 1); };
+  g.textAlign = 'left'; g.fillText(dt(x0), L, h - 8); g.textAlign = 'right'; g.fillText(dt(x1), L + W, h - 8);
+  let lx = L; g.textAlign = 'left';
+  o.series.forEach((s) => {
+    g.strokeStyle = s.color; g.fillStyle = s.color; g.lineWidth = 2; g.beginPath();
+    s.pts.forEach(([t, v], i) => i ? g.lineTo(X(t), Y(v)) : g.moveTo(X(t), Y(v))); g.stroke();
+    s.pts.forEach(([t, v]) => { g.beginPath(); g.arc(X(t), Y(v), 3.5, 0, 7); g.fill(); });
+    g.fillRect(lx, 8, 8, 8); g.fillStyle = '#c9d1e3'; g.fillText(s.label, lx + 12, 12); lx += 22 + g.measureText(s.label).width;
+  });
+}

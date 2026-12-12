@@ -93,15 +93,32 @@ function crossing(series, thr) {
   return null;
 }
 
+/** Métricas de HRV en reposo sobre RR [[t, ms]] dentro de [t0, t1]. */
+export function hrvStats(rrAll, t0, t1) {
+  const rr = cleanRR(rrAll.filter((r) => r[0] >= t0 && r[0] <= t1)).map((r) => r[1]);
+  if (rr.length < 60) return null;
+  const m = mean(rr), sd = Math.sqrt(mean(rr.map((v) => (v - m) ** 2)));
+  const d = rr.slice(1).map((v, i) => v - rr[i]).filter((x) => Math.abs(x) < 400);
+  const rmssd = Math.sqrt(mean(d.map((x) => x * x)));
+  return { n: rr.length, meanRR: m, hr: 60000 / m, sdnn: sd, rmssd, lnrmssd: Math.log(rmssd), pnn50: 100 * d.filter((x) => Math.abs(x) > 50).length / d.length };
+}
+
 // ---------- utilidades de sesión ----------
 const valuesIn = (samples, key, t0, t1) => samples.filter((s) => s.t >= t0 && s.t <= t1 && num(s[key])).map((s) => s[key]);
 const phaseAt = (phases, t) => phases.find((p) => t >= p.t0 && t < (p.t1 ?? Infinity));
 
 export function analyze(S) {
   const R = { warnings: [] };
+  const doThr = (S.type === 'incr' || S.type === undefined) && !(S.params && S.params.thr === false);
   const eff = S.phases.filter((p) => p.kind === 'stage' || p.kind === 'effort' || p.kind === 'free');
   const smp = S.samples;
   if (smp.length < 30) { R.warnings.push('Registro demasiado corto para analizar.'); return R; }
+  if (S.type === 'hrv') {
+    const ph = S.phases.find((p) => p.kind === 'rest') || { t0: 0 }, t1 = ph.t1 ?? smp[smp.length - 1].t;
+    R.hrv = hrvStats(S.rr || [], ph.t0 + 60, t1); R.frmean = mean(valuesIn(smp, 'fr', ph.t0 + 60, t1));
+    if (!R.hrv) R.warnings.push('Sin suficientes intervalos RR (se necesitan ≥ 2 min con el Coospo transmitiendo RR).');
+    return R;
+  }
   const e0 = eff.length ? eff[0].t0 : 0;
   const e1 = eff.length ? eff[eff.length - 1].t1 ?? smp[smp.length - 1].t : smp[smp.length - 1].t;
   R.effort = { t0: e0, t1: e1 };
@@ -117,6 +134,15 @@ export function analyze(S) {
     return { label: p.label, load: p.load, dur: t1 - p.t0, hr: mean(valuesIn(smp, 'hr', ta, t1)), fr: mean(valuesIn(smp, 'fr', ta, t1)) };
   });
 
+  // carga máxima: última etapa completada y valor interpolado con la etapa parcial
+  const stg = S.phases.filter((p) => p.kind === 'stage' && p.load != null);
+  if (stg.length) {
+    const last = stg[stg.length - 1], sd = (S.params && S.params.stage) || last.dur || 60, tEnd = last.t1 ?? smp[smp.length - 1].t, dur = tEnd - last.t0;
+    const inc = (S.params && S.params.inc) || 0, done = dur >= sd - 1;
+    const completed = done ? last.load : (stg.length > 1 ? stg[stg.length - 2].load : null);
+    R.peak = { completed, interp: done ? last.load : (completed ?? last.load - inc) + inc * Math.min(1, dur / sd), partial: !done, lastLabel: last.label };
+  }
+
   // binning 10 s en esfuerzo
   const BIN = 10, bins = [];
   for (let t = e0; t + BIN <= e1 + 0.001; t += BIN) {
@@ -124,11 +150,11 @@ export function analyze(S) {
   }
   const mk = (b, key) => { const f = bins.filter((q) => num(q[key])); return { x: f.map((q) => q.t), y: movAvg(f.map((q) => q[key]), 3), abs: f.map((q) => q.abs) }; };
   const describe = (tAbs, extra = {}) => { const p = phaseAt(S.phases, tAbs);
-    return { t: tAbs, load: p ? p.label : null, hr: mean(valuesIn(smp, 'hr', tAbs - 8, tAbs + 8)), fr: mean(valuesIn(smp, 'fr', tAbs - 8, tAbs + 8)), ...extra }; };
+    return { t: tAbs, load: p ? p.label : null, loadNum: p ? p.load : null, hr: mean(valuesIn(smp, 'hr', tAbs - 8, tAbs + 8)), fr: mean(valuesIn(smp, 'fr', tAbs - 8, tAbs + 8)), ...extra }; };
 
   // Umbrales ventilatorios desde FR
   const F = mk(bins, 'fr');
-  if (F.x.length >= 24) {
+  if (doThr && F.x.length >= 24) {
     const minSeg = Math.max(4, Math.round(F.x.length * 0.15));
     const base = fitPiecewise(F.x, F.y, 0, 0), f2 = fitPiecewise(F.x, F.y, 2, minSeg);
     if (f2) {
@@ -139,23 +165,23 @@ export function analyze(S) {
       R.vtSlopes = f2.slopes; R.vtFit = { x: F.abs, bps: f2.bps.map((b) => b + e0), c: f2.c, e0 };
       if (!ok) R.warnings.push('Los quiebres de FR no son claros (pendientes poco crecientes): usa los umbrales con cautela.');
     }
-  } else R.warnings.push('Muy poco esfuerzo con datos de FR (se necesitan ≥ 4 min) para detectar umbrales ventilatorios.');
+  } else if (doThr) R.warnings.push('Muy poco esfuerzo con datos de FR (se necesitan ≥ 4 min) para detectar umbrales ventilatorios.');
 
   // Deflexión de FC
   const H = mk(bins, 'hr');
-  if (H.x.length >= 16) {
+  if (doThr && H.x.length >= 16) {
     const f1 = fitPiecewise(H.x, H.y, 1, Math.max(4, Math.round(H.x.length * 0.2))), base = fitPiecewise(H.x, H.y, 0, 0);
     if (f1) { const [a, b] = f1.slopes; R.hrdp = describe(f1.bps[0] + e0, { conf: b < a * 0.7 && f1.sse / base.sse < 0.5 ? 'alta' : 'baja', slopes: f1.slopes }); }
   }
 
   // DFA a1
-  const ds = dfaSeries(S.rr || [], e0, e1);
+  const ds = doThr ? dfaSeries(S.rr || [], e0, e1) : [];
   if (ds.length >= 5) {
     R.dfa = ds;
     const c1 = crossing(ds, 0.75), c2 = crossing(ds, 0.5);
     if (c1 != null) R.hrvt1 = describe(c1);
     if (c2 != null) R.hrvt2 = describe(c2);
-  } else if ((S.rr || []).length < 50) R.warnings.push('Sin intervalos RR suficientes: no se calcula DFA-a1 (¿el Coospo transmite RR?).');
+  } else if (doThr && (S.rr || []).length < 50) R.warnings.push('Sin intervalos RR suficientes: no se calcula DFA-a1 (¿el Coospo transmite RR?).');
 
   // Recuperación
   const rec = S.phases.find((p) => p.kind === 'recovery');

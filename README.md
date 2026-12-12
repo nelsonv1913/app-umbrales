@@ -2,18 +2,21 @@
 
 App para registrar **frecuencia cardíaca** (Coospo, BLE estándar con intervalos RR) y **frecuencia respiratoria** (Chaski) durante pruebas, y estimar umbrales y recuperación.
 
-## Pruebas
-- **Test incremental** (escalonado 3' o rampa 1'): reposo → etapas con carga creciente (aviso sonoro/vibración) → recuperación.
-- **Recuperación**: esfuerzo libre → «Terminar esfuerzo» → recuperación cronometrada.
-- **Registro libre**.
+## Atletas
+Perfiles con nombre, fecha de nacimiento, sexo, peso, talla, FCmáx y FC de reposo, y notas. Cada atleta tiene su historial, zonas de FC (% FCmáx o Karvonen) y gráficos de progreso (FC en VT1/VT2 y RMSSD).
+
+## Pruebas (modalidad: trotadora · bicicleta · campo)
+- **Incrementales**: escalonado 3', rampa 1', **VAM · UM-TT (Montreal)**, **Léger 20 m**, **30-15 IFT** (30 s corre / 15 s pausa → VIFT), escalonado en pista con ritmo por vuelta.
+- **Contrarreloj**: Cooper 12 min, test de 6 min (VAM), FTP 20 min.
+- **Recuperación** post-esfuerzo, **HRV en reposo** (RMSSD, SDNN, pNN50) y registro libre.
+- **Calculadora de velocidad / potencia crítica** (CS/D′, CP/W′) a partir de 2–3 esfuerzos.
 
 ## Análisis (al guardar)
-- **VT1 / VT2**: quiebres de FR vs tiempo (regresión lineal continua de 3 tramos); con indicador de confianza.
-- **Deflexión de FC** (tipo Conconi).
-- **HRVT1/HRVT2**: DFA-α1 de los RR cruzando 0.75 / 0.50.
-- **Zonas** de FC (3 zonas) desde la mejor fuente disponible.
-- **Recuperación**: pico, caída a 1/2/3/5 min (HRR), constante τ, y FR.
-- Exporta CSV (FC/FR 1 Hz + RR) y JSON.
+- **VT1 / VT2**: quiebres de FR vs tiempo (regresión de 3 tramos) con confianza; deflexión de FC; **HRVT1/2** con DFA-α1.
+- VAM/Pmáx/VIFT interpolados, VO₂ estimado (ACSM / Léger), zonas, recuperación (HRR, τ, FR), comparación con el test anterior, notas del entrenador.
+
+## Exportar
+Por prueba: CSV, JSON, informe imprimible/PDF y **Compartir** (WhatsApp, correo…). En Historial y en el perfil: **resumen CSV** (una fila por prueba, para Excel), **respaldo JSON** completo o por atleta, e **importar respaldo** (para pasar los datos a otro celular).
 
 Sin gases (VO₂/VCO₂) los umbrales son *estimaciones*; no sustituyen un test de laboratorio.
 
